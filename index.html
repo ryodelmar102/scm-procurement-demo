@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCM Pro - 統合発注管理システム</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --navy: #1a2744;
+    --navy-light: #2d4a7a;
+    --navy-dark: #0f1a2e;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --green: #10b981;
+    --green-light: #d1fae5;
+    --yellow: #f59e0b;
+    --yellow-light: #fef3c7;
+    --red: #ef4444;
+    --red-light: #fee2e2;
+    --gray-50: #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e1;
+    --gray-400: #94a3b8;
+    --gray-500: #64748b;
+    --gray-600: #475569;
+    --gray-700: #334155;
+    --gray-800: #1e293b;
+    --shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06);
+    --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+    --shadow-lg: 0 10px 15px rgba(0,0,0,.1), 0 4px 6px rgba(0,0,0,.05);
+    --radius: 8px;
+  }
+  body { font-family: 'Segoe UI', 'Yu Gothic UI', 'Meiryo', sans-serif; background: var(--gray-100); color: var(--gray-800); display: flex; min-height: 100vh; }
+
+  /* ===== Sidebar ===== */
+  .sidebar { width: 260px; background: var(--navy); color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; }
+  .sidebar-logo { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .sidebar-logo h1 { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+  .sidebar-logo h1 span { color: var(--accent); }
+  .sidebar-logo p { font-size: 11px; color: var(--gray-400); margin-top: 4px; }
+  .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+  .nav-section { padding: 8px 20px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--gray-400); }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 20px; cursor: pointer; transition: all .15s; color: var(--gray-300); font-size: 14px; border-left: 3px solid transparent; }
+  .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+  .nav-item.active { background: rgba(59,130,246,.15); color: #fff; border-left-color: var(--accent); }
+  .nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+  .nav-item .badge { margin-left: auto; background: var(--red); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600; }
+  .sidebar-user { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; gap: 12px; }
+  .sidebar-user .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; }
+  .sidebar-user .user-info { font-size: 13px; }
+  .sidebar-user .user-info .name { font-weight: 600; }
+  .sidebar-user .user-info .role { font-size: 11px; color: var(--gray-400); }
+
+  /* ===== Main ===== */
+  .main { flex: 1; margin-left: 260px; }
+  .header { background: #fff; border-bottom: 1px solid var(--gray-200); padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+  .header h2 { font-size: 18px; font-weight: 700; color: var(--navy); }
+  .header-actions { display: flex; align-items: center; gap: 12px; }
+  .header-date { font-size: 13px; color: var(--gray-500); }
+  .content { padding: 24px 32px; }
+
+  /* ===== Page (show/hide) ===== */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ===== KPI Cards ===== */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi-card { background: #fff; border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .kpi-card.blue::before { background: var(--accent); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.yellow::before { background: var(--yellow); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-label { font-size: 12px; color: var(--gray-500); margin-bottom: 8px; }
+  .kpi-value { font-size: 28px; font-weight: 700; color: var(--navy); }
+  .kpi-sub { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+  .kpi-change { font-size: 12px; margin-top: 6px; font-weight: 600; }
+  .kpi-change.up { color: var(--green); }
+  .kpi-change.down { color: var(--red); }
+
+  /* ===== Card ===== */
+  .card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 20px; }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid var(--gray-200); display: flex; align-items: center; justify-content: space-between; }
+  .card-header h3 { font-size: 15px; font-weight: 700; color: var(--navy); }
+  .card-body { padding: 20px; }
+
+  /* ===== Table ===== */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--gray-50); color: var(--gray-600); font-weight: 600; text-align: left; padding: 10px 14px; border-bottom: 2px solid var(--gray-200); white-space: nowrap; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+  tr:hover td { background: var(--gray-50); }
+
+  /* ===== Badges ===== */
+  .badge-status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .badge-status.pending { background: var(--yellow-light); color: #92400e; }
+  .badge-status.approved { background: var(--green-light); color: #065f46; }
+  .badge-status.ordered { background: #dbeafe; color: #1e40af; }
+  .badge-status.shipped { background: #e0e7ff; color: #3730a3; }
+  .badge-status.delivered { background: var(--green-light); color: #065f46; }
+  .badge-status.rejected { background: var(--red-light); color: #991b1b; }
+  .badge-status.urgent { background: var(--red-light); color: #991b1b; }
+  .badge-status.normal { background: var(--gray-100); color: var(--gray-600); }
+  .badge-status.high { background: #fef3c7; color: #92400e; }
+  .badge-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+  .badge-status.pending::before { background: var(--yellow); }
+  .badge-status.approved::before { background: var(--green); }
+  .badge-status.ordered::before { background: var(--accent); }
+  .badge-status.shipped::before { background: #6366f1; }
+  .badge-status.delivered::before { background: var(--green); }
+  .badge-status.rejected::before { background: var(--red); }
+  .badge-status.urgent::before { background: var(--red); }
+  .badge-status.normal::before { background: var(--gray-400); }
+  .badge-status.high::before { background: var(--yellow); }
+
+  /* ===== Buttons ===== */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all .15s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-success:hover { background: #059669; }
+  .btn-danger { background: #fff; color: var(--red); border: 1px solid var(--red); }
+  .btn-danger:hover { background: var(--red-light); }
+  .btn-outline { background: #fff; color: var(--gray-600); border: 1px solid var(--gray-300); }
+  .btn-outline:hover { background: var(--gray-50); border-color: var(--gray-400); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-group { display: flex; gap: 6px; }
+
+  /* ===== Filters ===== */
+  .filters { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-input { padding: 7px 12px; border: 1px solid var(--gray-300); border-radius: 6px; font-size: 13px; outline: none; }
+  .filter-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,.1); }
+  .filter-select { padding: 7px 12px; border: 1px solid var(--gray-300); border-radius: 6px; font-size: 13px; background: #fff; outline: none; cursor: pointer; }
+
+  /* ===== Two-column layout ===== */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+  /* ===== Charts (simple CSS charts) ===== */
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 160px; padding: 0 8px; }
+  .bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar { border-radius: 4px 4px 0 0; width: 100%; min-width: 24px; transition: height .5s; }
+  .bar-label { font-size: 10px; color: var(--gray-500); }
+  .bar-value { font-size: 11px; font-weight: 600; color: var(--gray-700); }
+
+  /* ===== Progress bar ===== */
+  .progress { height: 8px; background: var(--gray-200); border-radius: 4px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 4px; transition: width .5s; }
+  .progress-bar.blue { background: var(--accent); }
+  .progress-bar.green { background: var(--green); }
+  .progress-bar.yellow { background: var(--yellow); }
+  .progress-bar.red { background: var(--red); }
+
+  /* ===== Donut chart ===== */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut { width: 120px; height: 120px; border-radius: 50%; position: relative; }
+  .donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #fff; width: 70px; height: 70px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .donut-center .val { font-size: 20px; font-weight: 700; color: var(--navy); }
+  .donut-center .lbl { font-size: 10px; color: var(--gray-500); }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; }
+  .donut-legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .donut-legend-item .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* ===== Modal ===== */
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.4); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: #fff; border-radius: 12px; width: 560px; max-height: 80vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--gray-200); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 700; color: var(--navy); }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--gray-400); padding: 4px; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--gray-200); display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* ===== Detail row ===== */
+  .detail-row { display: flex; padding: 8px 0; border-bottom: 1px solid var(--gray-100); }
+  .detail-label { width: 140px; font-size: 13px; color: var(--gray-500); flex-shrink: 0; }
+  .detail-value { font-size: 13px; font-weight: 500; }
+
+  /* ===== Toast ===== */
+  .toast { position: fixed; bottom: 32px; right: 32px; background: var(--navy); color: #fff; padding: 14px 24px; border-radius: 8px; font-size: 14px; box-shadow: var(--shadow-lg); z-index: 300; display: none; animation: slideUp .3s; }
+  .toast.show { display: flex; align-items: center; gap: 10px; }
+  .toast .toast-icon { font-size: 18px; }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== Supplier card grid ===== */
+  .supplier-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .supplier-card { border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 16px; transition: all .15s; cursor: pointer; }
+  .supplier-card:hover { box-shadow: var(--shadow-md); border-color: var(--accent); }
+  .supplier-card .sup-name { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+  .supplier-card .sup-cat { font-size: 11px; color: var(--gray-500); margin-bottom: 12px; }
+  .supplier-card .sup-metrics { display: flex; gap: 16px; }
+  .supplier-card .sup-metric { text-align: center; }
+  .supplier-card .sup-metric .val { font-size: 16px; font-weight: 700; }
+  .supplier-card .sup-metric .lbl { font-size: 10px; color: var(--gray-500); }
+
+  /* ===== Timeline ===== */
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before { content: ''; position: absolute; left: 8px; top: 4px; bottom: 4px; width: 2px; background: var(--gray-200); }
+  .timeline-item { position: relative; padding-bottom: 16px; }
+  .timeline-item::before { content: ''; position: absolute; left: -20px; top: 4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); background: #fff; }
+  .timeline-item.done::before { background: var(--green); border-color: var(--green); }
+  .timeline-item .tl-date { font-size: 11px; color: var(--gray-400); }
+  .timeline-item .tl-text { font-size: 13px; margin-top: 2px; }
+
+  /* ===== Notification bell ===== */
+  .notif-bell { position: relative; cursor: pointer; font-size: 18px; color: var(--gray-500); }
+  .notif-bell .notif-count { position: absolute; top: -6px; right: -8px; background: var(--red); color: #fff; font-size: 10px; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+
+  /* ===== Checkbox ===== */
+  .checkbox-wrap { display: flex; align-items: center; }
+  .checkbox-wrap input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .supplier-grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h1>SCM <span>Pro</span></h1>
+    <p>統合サプライチェーン管理</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">メイン</div>
+    <div class="nav-item active" data-page="dashboard">
+      <span class="icon">📊</span> ダッシュボード
+    </div>
+    <div class="nav-section">発注管理</div>
+    <div class="nav-item" data-page="proposals">
+      <span class="icon">🤖</span> AI発注提案
+      <span class="badge">12</span>
+    </div>
+    <div class="nav-item" data-page="orders">
+      <span class="icon">📋</span> 発注一覧
+    </div>
+    <div class="nav-item" data-page="receiving">
+      <span class="icon">📦</span> 入荷予定
+    </div>
+    <div class="nav-section">マスタ管理</div>
+    <div class="nav-item" data-page="suppliers">
+      <span class="icon">🏭</span> サプライヤー管理
+    </div>
+    <div class="nav-item" data-page="inventory">
+      <span class="icon">📍</span> 在庫状況
+    </div>
+  </div>
+  <div class="sidebar-user">
+    <div class="avatar">鈴</div>
+    <div class="user-info">
+      <div class="name">鈴木 太郎</div>
+      <div class="role">資材調達課 課長</div>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== MAIN ===== -->
+<div class="main">
+  <div class="header">
+    <h2 id="page-title">ダッシュボード</h2>
+    <div class="header-actions">
+      <div class="header-date">2026年2月15日（土）</div>
+      <div class="notif-bell" onclick="showToast('🔔 新しい発注提案が3件追加されました')">
+        🔔<span class="notif-count">3</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ========================================== -->
+    <!-- PAGE: DASHBOARD -->
+    <!-- ========================================== -->
+    <div id="page-dashboard" class="page active">
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-label">今月の発注件数</div>
+          <div class="kpi-value">187<span style="font-size:16px;color:var(--gray-400)"> 件</span></div>
+          <div class="kpi-change up">▲ 12% 前月比</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">サプライヤー納期遵守率</div>
+          <div class="kpi-value">94.2<span style="font-size:16px;color:var(--gray-400)">%</span></div>
+          <div class="kpi-change up">▲ 3.1pt 前月比</div>
+        </div>
+        <div class="kpi-card yellow">
+          <div class="kpi-label">承認待ち発注提案</div>
+          <div class="kpi-value">12<span style="font-size:16px;color:var(--gray-400)"> 件</span></div>
+          <div class="kpi-sub">うち緊急: 2件</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">納期遅延リスク</div>
+          <div class="kpi-value">5<span style="font-size:16px;color:var(--gray-400)"> 件</span></div>
+          <div class="kpi-sub">要フォロー</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3>月別発注金額推移</h3>
+          </div>
+          <div class="card-body">
+            <div class="bar-chart">
+              <div class="bar-item"><div class="bar-value">3.2</div><div class="bar" style="height:64%;background:var(--accent);"></div><div class="bar-label">9月</div></div>
+              <div class="bar-item"><div class="bar-value">3.5</div><div class="bar" style="height:70%;background:var(--accent);"></div><div class="bar-label">10月</div></div>
+              <div class="bar-item"><div class="bar-value">2.8</div><div class="bar" style="height:56%;background:var(--accent);"></div><div class="bar-label">11月</div></div>
+              <div class="bar-item"><div class="bar-value">3.8</div><div class="bar" style="height:76%;background:var(--accent);"></div><div class="bar-label">12月</div></div>
+              <div class="bar-item"><div class="bar-value">3.1</div><div class="bar" style="height:62%;background:var(--accent);"></div><div class="bar-label">1月</div></div>
+              <div class="bar-item"><div class="bar-value">4.2</div><div class="bar" style="height:84%;background:var(--accent-hover);"></div><div class="bar-label">2月</div></div>
+            </div>
+            <div style="text-align:center;margin-top:8px;font-size:11px;color:var(--gray-400);">単位: 億円</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>発注方法の内訳</h3>
+          </div>
+          <div class="card-body">
+            <div class="donut-wrap">
+              <div class="donut" style="background: conic-gradient(var(--accent) 0deg 194deg, var(--green) 194deg 284deg, var(--yellow) 284deg 338deg, var(--gray-300) 338deg 360deg);">
+                <div class="donut-center">
+                  <div class="val">187</div>
+                  <div class="lbl">総発注件数</div>
+                </div>
+              </div>
+              <div class="donut-legend">
+                <div class="donut-legend-item"><div class="dot" style="background:var(--accent)"></div>Web-EDI自動発注 — 54%（101件）</div>
+                <div class="donut-legend-item"><div class="dot" style="background:var(--green)"></div>EDI連携 — 25%（47件）</div>
+                <div class="donut-legend-item"><div class="dot" style="background:var(--yellow)"></div>メール発注 — 15%（28件）</div>
+                <div class="donut-legend-item"><div class="dot" style="background:var(--gray-300)"></div>FAX発注 — 6%（11件）</div>
+              </div>
+            </div>
+            <div style="margin-top:16px;padding:10px 14px;background:var(--green-light);border-radius:6px;font-size:12px;color:#065f46;">
+              ✅ Web-EDI/EDI比率 <strong>79%</strong> — 目標80%まであと<strong>1pt</strong>（導入前: 10%）
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>直近の承認待ち発注提案</h3>
+          <button class="btn btn-primary btn-sm" onclick="navigateTo('proposals')">すべて見る →</button>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>提案No.</th><th>部品名</th><th>サプライヤー</th><th>数量</th><th>金額</th><th>希望納期</th><th>優先度</th><th>AI信頼度</th><th>操作</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>PA-2026-0312</td>
+                  <td>精密ベアリング BR-4520</td>
+                  <td>三河精工(株)</td>
+                  <td>5,000個</td>
+                  <td>¥2,450,000</td>
+                  <td>2026/03/05</td>
+                  <td><span class="badge-status urgent">緊急</span></td>
+                  <td><span style="color:var(--green);font-weight:700;">98%</span></td>
+                  <td><div class="btn-group"><button class="btn btn-success btn-sm" onclick="approveOrder('PA-2026-0312')">承認</button><button class="btn btn-outline btn-sm" onclick="showDetail()">詳細</button></div></td>
+                </tr>
+                <tr>
+                  <td>PA-2026-0313</td>
+                  <td>アルミダイカスト DC-1180</td>
+                  <td>中部アルミ工業(株)</td>
+                  <td>2,000個</td>
+                  <td>¥1,820,000</td>
+                  <td>2026/03/10</td>
+                  <td><span class="badge-status high">高</span></td>
+                  <td><span style="color:var(--green);font-weight:700;">95%</span></td>
+                  <td><div class="btn-group"><button class="btn btn-success btn-sm" onclick="approveOrder('PA-2026-0313')">承認</button><button class="btn btn-outline btn-sm">詳細</button></div></td>
+                </tr>
+                <tr>
+                  <td>PA-2026-0314</td>
+                  <td>ステンレスシャフト SS-780</td>
+                  <td>東海メタル(株)</td>
+                  <td>800本</td>
+                  <td>¥960,000</td>
+                  <td>2026/03/12</td>
+                  <td><span class="badge-status normal">通常</span></td>
+                  <td><span style="color:var(--green);font-weight:700;">92%</span></td>
+                  <td><div class="btn-group"><button class="btn btn-success btn-sm" onclick="approveOrder('PA-2026-0314')">承認</button><button class="btn btn-outline btn-sm">詳細</button></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3>納期遅延リスクアラート</h3></div>
+          <div class="card-body">
+            <div class="timeline">
+              <div class="timeline-item">
+                <div class="tl-date">2026/02/15 09:30</div>
+                <div class="tl-text">🔴 <strong>PO-2026-0287</strong> 浜松精機(株) — 鋳造部品 CF-320 の納期回答が3日遅延見込み</div>
+              </div>
+              <div class="timeline-item">
+                <div class="tl-date">2026/02/15 08:15</div>
+                <div class="tl-text">🟡 <strong>PO-2026-0291</strong> 名古屋ゴム工業(株) — シール部品 SL-150 の出荷が未確認</div>
+              </div>
+              <div class="timeline-item done">
+                <div class="tl-date">2026/02/14 16:40</div>
+                <div class="tl-text">✅ <strong>PO-2026-0285</strong> 三河精工(株) — 代替品手配完了。納期影響なし</div>
+              </div>
+              <div class="timeline-item done">
+                <div class="tl-date">2026/02/14 14:20</div>
+                <div class="tl-text">✅ <strong>PO-2026-0279</strong> 東海メタル(株) — 検品完了。入庫処理済み</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>サプライヤー評価 TOP5</h3></div>
+          <div class="card-body">
+            <table>
+              <thead><tr><th>サプライヤー</th><th>納期遵守率</th><th>品質スコア</th><th>総合</th></tr></thead>
+              <tbody>
+                <tr><td>三河精工(株)</td><td>98.5%</td><td>99.2%</td><td><strong style="color:var(--green)">A+</strong></td></tr>
+                <tr><td>東海メタル(株)</td><td>97.1%</td><td>98.5%</td><td><strong style="color:var(--green)">A+</strong></td></tr>
+                <tr><td>中部アルミ工業(株)</td><td>95.8%</td><td>97.3%</td><td><strong style="color:var(--green)">A</strong></td></tr>
+                <tr><td>浜松精機(株)</td><td>91.2%</td><td>96.8%</td><td><strong style="color:var(--accent)">B+</strong></td></tr>
+                <tr><td>名古屋ゴム工業(株)</td><td>88.5%</td><td>95.1%</td><td><strong style="color:var(--yellow)">B</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE: AI PROPOSALS -->
+    <!-- ========================================== -->
+    <div id="page-proposals" class="page">
+      <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1px solid #bfdbfe;">
+        <div class="card-body" style="display:flex;align-items:center;gap:16px;">
+          <div style="font-size:32px;">🤖</div>
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:4px;">AI自動発注提案エンジン</div>
+            <div style="font-size:12px;color:var(--gray-600);">
+              需要予測 × BOM展開 × 安全在庫 × リードタイムを考慮し、最適な発注タイミング・数量を自動提案します。
+              <br>最終更新: 2026/02/15 06:00 ｜ 対象品目: 1,247品目 ｜ 新規提案: <strong>12件</strong>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="margin-left:auto;" onclick="showToast('✅ AI分析を再実行しました。結果は約5分後に反映されます。')">再分析実行</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <input type="text" class="filter-input" placeholder="🔍 部品名・サプライヤーで検索" style="width:250px;">
+        <select class="filter-select">
+          <option>すべての優先度</option>
+          <option>緊急</option>
+          <option>高</option>
+          <option>通常</option>
+        </select>
+        <select class="filter-select">
+          <option>すべてのステータス</option>
+          <option>承認待ち</option>
+          <option>承認済み</option>
+          <option>却下</option>
+        </select>
+        <div style="margin-left:auto;">
+          <button class="btn btn-success" onclick="approveAll()">✅ 一括承認（通常のみ）</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th><input type="checkbox" onclick="toggleAll(this)"></th><th>提案No.</th><th>部品名 / 品番</th><th>サプライヤー</th><th>現在庫</th><th>安全在庫</th><th>提案数量</th><th>単価</th><th>金額</th><th>希望納期</th><th>優先度</th><th>AI信頼度</th><th>提案理由</th><th>ステータス</th><th>操作</th></tr>
+              </thead>
+              <tbody id="proposal-table">
+                <tr>
+                  <td><input type="checkbox"></td>
+                  <td>PA-0312</td>
+                  <td>精密ベアリング<br><span style="color:var(--gray-400);font-size:11px">BR-4520</span></td>
+                  <td>三河精工(株)</td>
+                  <td style="color:var(--red);font-weight:600;">1,200</td>
+                  <td>3,000</td>
+                  <td style="font-weight:600;">5,000</td>
+                  <td>¥490</td>
+                  <td style="font-weight:600;">¥2,450,000</td>
+                  <td>03/05</td>
+                  <td><span class="badge-status urgent">緊急</span></td>
+                  <td><span style="color:var(--green);font-weight:700;">98%</span></td>
+                  <td style="font-size:11px;">在庫が安全在庫を下回り。<br>3月受注増加予測あり。</td>
+                  <td><span class="badge-status pending" id="status-0312">承認待ち</span></td>
+                  <td><div class="btn-group"><button class="btn btn-success btn-sm" id="btn-0312" onclick="approveRow('0312')">承認</button><button class="btn btn-danger btn-sm" onclick="rejectRow('0312')">却下</button></div></td>
+                </tr>
+                <tr>
+                  <td><input type="checkbox"></td>
+                  <td>PA-0313</td>
+                  <td>アルミダイカスト<br><span style="color:var(--gray-400);font-size:11px">DC-1180</span></td>
+                  <td>中部アルミ工業(株)</td>
+                  <td style="color:var(--yellow);font-weight:600;">2,800</td>
+                  <td>2,500</td>
+                  <td style="font-weight:600;">2,000</td>
+                  <td>¥910</td>
+                  <td style="font-weight:600;">¥1,820,000</td>
+                  <td>03/10</td>
+                  <td><span class="badge-status high">高</span></td>
+                  <td><span style="color:var(--green);font-weight:700;">95%</span></td>
+                  <td style="font-size:11px;">リードタイム25日。<br>4月向け内示増加対応。</td>
+                  <td><span class="badge-status pending" id="status-0313">承認待ち</span></td>
+                  <td><div class="btn-group"><button class="btn btn-success btn-sm" id="btn-0313" onclick="approveRow('0313')">承認</button><button class="btn btn-danger btn-sm" onclick="rejectRow('0313')">却下</button></div></td>
+                </tr>
+                <tr>
+                  <td><input type="checkbox"></td>
+                  <td>PA-0314</td>
+                  <td>ステンレスシャフト<br><span style="color:var(--gray-400);font-size:11px">SS-780</span></td>
+                  <td>東海メタル(株)</td>
+                  <td>1,500</td>
+                  <td>1,000</td>
+                  <td style="font-weight:600;">800</td>
+                  <td>¥1,200</td>
+                  <td style="font-weight:600;">¥960,000</td>
+                  <td>03/12</td>
+                  <td><span class="badge-status normal">通常</span></td>
+                  <td><span style="color:var(--green);font-weight:700;">92%</span></td>
+                  <td style="font-size:11px;">定期補充。過去実績<br>ベースの標準発注。</td>
+                  <td><span class="badge-status pending" id="status-0314">承認待ち</span></td>
+                  <td><div class="btn-group"><button class="btn btn-success btn-sm" id="btn-0314" onclick="approveRow('0314')">承認</button><button class="btn btn-danger btn-sm" onclick="rejectRow('0314')">却下</button></div></td>
+                </tr>
+                <tr>
+                  <td><input type="checkbox"></td>
+                  <td>PA-0315</td>
+                  <td>耐熱ゴムパッキン<br><span style="color:var(--gray-400);font-size:11px">GP-2240</span></td>
+                  <td>名古屋ゴム工業(株)</td>
+                  <td style="color:var(--red);font-weight:600;">500</td>
+                  <td>2,000</td>
+                  <td style="font-weight:600;">10,000</td>
+                  <td>¥85</td>
+                  <td style="font-weight:600;">¥850,000</td>
+                  <td>03/08</td>
+                  <td><span class="badge-status urgent">緊急</span></td>
+                  <td><span style="color:var(--yellow);font-weight:700;">87%</span></td>
+                  <td style="font-size:11px;">在庫枯渇リスク。<br>代替サプライヤー候補あり。</td>
+                  <td><span class="badge-status pending" id="status-0315">承認待ち</span></td>
+                  <td><div class="btn-group"><button class="btn btn-success btn-sm" id="btn-0315" onclick="approveRow('0315')">承認</button><button class="btn btn-danger btn-sm" onclick="rejectRow('0315')">却下</button></div></td>
+                </tr>
+                <tr>
+                  <td><input type="checkbox"></td>
+                  <td>PA-0316</td>
+                  <td>六角ボルト M12<br><span style="color:var(--gray-400);font-size:11px">BT-M12-50</span></td>
+                  <td>中部ネジ工業(株)</td>
+                  <td>25,000</td>
+                  <td>10,000</td>
+                  <td style="font-weight:600;">20,000</td>
+                  <td>¥12</td>
+                  <td style="font-weight:600;">¥240,000</td>
+                  <td>03/15</td>
+                  <td><span class="badge-status normal">通常</span></td>
+                  <td><span style="color:var(--green);font-weight:700;">96%</span></td>
+                  <td style="font-size:11px;">定期補充。ロット割引<br>適用価格で提案。</td>
+                  <td><span class="badge-status pending" id="status-0316">承認待ち</span></td>
+                  <td><div class="btn-group"><button class="btn btn-success btn-sm" id="btn-0316" onclick="approveRow('0316')">承認</button><button class="btn btn-danger btn-sm" onclick="rejectRow('0316')">却下</button></div></td>
+                </tr>
+                <tr>
+                  <td><input type="checkbox"></td>
+                  <td>PA-0317</td>
+                  <td>銅合金ブッシュ<br><span style="color:var(--gray-400);font-size:11px">CB-3350</span></td>
+                  <td>浜松精機(株)</td>
+                  <td>600</td>
+                  <td>500</td>
+                  <td style="font-weight:600;">1,500</td>
+                  <td>¥780</td>
+                  <td style="font-weight:600;">¥1,170,000</td>
+                  <td>03/18</td>
+                  <td><span class="badge-status normal">通常</span></td>
+                  <td><span style="color:var(--green);font-weight:700;">91%</span></td>
+                  <td style="font-size:11px;">3月生産計画に基づく<br>所要量計算からの提案。</td>
+                  <td><span class="badge-status pending" id="status-0317">承認待ち</span></td>
+                  <td><div class="btn-group"><button class="btn btn-success btn-sm" id="btn-0317" onclick="approveRow('0317')">承認</button><button class="btn btn-danger btn-sm" onclick="rejectRow('0317')">却下</button></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE: ORDERS -->
+    <!-- ========================================== -->
+    <div id="page-orders" class="page">
+      <div class="filters">
+        <input type="text" class="filter-input" placeholder="🔍 発注No・品名で検索" style="width:250px;">
+        <select class="filter-select">
+          <option>すべてのステータス</option>
+          <option>発注済み</option>
+          <option>出荷済み</option>
+          <option>入荷済み</option>
+        </select>
+        <select class="filter-select">
+          <option>すべてのサプライヤー</option>
+          <option>三河精工(株)</option>
+          <option>中部アルミ工業(株)</option>
+          <option>東海メタル(株)</option>
+          <option>浜松精機(株)</option>
+          <option>名古屋ゴム工業(株)</option>
+        </select>
+        <button class="btn btn-primary" style="margin-left:auto;" onclick="showToast('📄 発注一覧をExcelでエクスポートしました')">📥 Excel出力</button>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>発注No.</th><th>発注日</th><th>部品名</th><th>サプライヤー</th><th>数量</th><th>金額</th><th>希望納期</th><th>回答納期</th><th>ステータス</th><th>発注方法</th><th>進捗</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="font-weight:600;">PO-2026-0298</td>
+                  <td>02/14</td>
+                  <td>精密ギア GR-550</td>
+                  <td>三河精工(株)</td>
+                  <td>3,000個</td>
+                  <td>¥4,500,000</td>
+                  <td>03/01</td>
+                  <td>03/01</td>
+                  <td><span class="badge-status shipped">出荷済み</span></td>
+                  <td>Web-EDI</td>
+                  <td><div class="progress" style="width:100px;"><div class="progress-bar blue" style="width:75%"></div></div></td>
+                </tr>
+                <tr>
+                  <td style="font-weight:600;">PO-2026-0297</td>
+                  <td>02/13</td>
+                  <td>高張力鋼板 HS-420</td>
+                  <td>東海メタル(株)</td>
+                  <td>500枚</td>
+                  <td>¥3,250,000</td>
+                  <td>02/28</td>
+                  <td>02/28</td>
+                  <td><span class="badge-status ordered">発注済み</span></td>
+                  <td>EDI</td>
+                  <td><div class="progress" style="width:100px;"><div class="progress-bar blue" style="width:40%"></div></div></td>
+                </tr>
+                <tr>
+                  <td style="font-weight:600;">PO-2026-0296</td>
+                  <td>02/12</td>
+                  <td>アルミ押出材 AE-210</td>
+                  <td>中部アルミ工業(株)</td>
+                  <td>1,000本</td>
+                  <td>¥1,890,000</td>
+                  <td>02/27</td>
+                  <td>02/27</td>
+                  <td><span class="badge-status shipped">出荷済み</span></td>
+                  <td>Web-EDI</td>
+                  <td><div class="progress" style="width:100px;"><div class="progress-bar green" style="width:90%"></div></div></td>
+                </tr>
+                <tr>
+                  <td style="font-weight:600;">PO-2026-0295</td>
+                  <td>02/11</td>
+                  <td>鋳造部品 CF-320</td>
+                  <td>浜松精機(株)</td>
+                  <td>800個</td>
+                  <td>¥2,160,000</td>
+                  <td>02/25</td>
+                  <td style="color:var(--red);font-weight:600;">02/28</td>
+                  <td><span class="badge-status ordered">発注済み</span></td>
+                  <td>Web-EDI</td>
+                  <td><div class="progress" style="width:100px;"><div class="progress-bar yellow" style="width:30%"></div></div></td>
+                </tr>
+                <tr>
+                  <td style="font-weight:600;">PO-2026-0294</td>
+                  <td>02/10</td>
+                  <td>シール部品 SL-150</td>
+                  <td>名古屋ゴム工業(株)</td>
+                  <td>5,000個</td>
+                  <td>¥750,000</td>
+                  <td>02/24</td>
+                  <td>02/24</td>
+                  <td><span class="badge-status delivered">入荷済み</span></td>
+                  <td>メール</td>
+                  <td><div class="progress" style="width:100px;"><div class="progress-bar green" style="width:100%"></div></div></td>
+                </tr>
+                <tr>
+                  <td style="font-weight:600;">PO-2026-0293</td>
+                  <td>02/10</td>
+                  <td>ステンレスパイプ SP-90</td>
+                  <td>東海メタル(株)</td>
+                  <td>300本</td>
+                  <td>¥1,440,000</td>
+                  <td>02/22</td>
+                  <td>02/22</td>
+                  <td><span class="badge-status delivered">入荷済み</span></td>
+                  <td>EDI</td>
+                  <td><div class="progress" style="width:100px;"><div class="progress-bar green" style="width:100%"></div></div></td>
+                </tr>
+                <tr>
+                  <td style="font-weight:600;">PO-2026-0292</td>
+                  <td>02/08</td>
+                  <td>超硬合金チップ TC-85</td>
+                  <td>三河精工(株)</td>
+                  <td>2,000個</td>
+                  <td>¥3,800,000</td>
+                  <td>02/20</td>
+                  <td>02/20</td>
+                  <td><span class="badge-status delivered">入荷済み</span></td>
+                  <td>Web-EDI</td>
+                  <td><div class="progress" style="width:100px;"><div class="progress-bar green" style="width:100%"></div></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE: RECEIVING -->
+    <!-- ========================================== -->
+    <div id="page-receiving" class="page">
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-label">今週の入荷予定</div>
+          <div class="kpi-value">14<span style="font-size:16px;color:var(--gray-400)"> 件</span></div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">入荷済み</div>
+          <div class="kpi-value">9<span style="font-size:16px;color:var(--gray-400)"> 件</span></div>
+        </div>
+        <div class="kpi-card yellow">
+          <div class="kpi-label">入荷待ち</div>
+          <div class="kpi-value">3<span style="font-size:16px;color:var(--gray-400)"> 件</span></div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">遅延</div>
+          <div class="kpi-value">2<span style="font-size:16px;color:var(--gray-400)"> 件</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>入荷予定カレンダー（2/15〜2/21）</h3>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;">
+            <div style="text-align:center;padding:8px;background:var(--navy);color:#fff;border-radius:6px;font-size:12px;">
+              <div style="font-weight:600;">2/15 土</div>
+              <div style="margin-top:8px;font-size:20px;font-weight:700;">0</div>
+              <div style="font-size:10px;">件</div>
+            </div>
+            <div style="text-align:center;padding:8px;background:var(--gray-50);border-radius:6px;font-size:12px;border:1px solid var(--gray-200);">
+              <div style="font-weight:600;">2/16 日</div>
+              <div style="margin-top:8px;font-size:20px;font-weight:700;">0</div>
+              <div style="font-size:10px;">件</div>
+            </div>
+            <div style="text-align:center;padding:8px;background:#dbeafe;border-radius:6px;font-size:12px;border:1px solid #93c5fd;">
+              <div style="font-weight:600;">2/17 月</div>
+              <div style="margin-top:8px;font-size:20px;font-weight:700;color:var(--accent);">3</div>
+              <div style="font-size:10px;">件</div>
+            </div>
+            <div style="text-align:center;padding:8px;background:#dbeafe;border-radius:6px;font-size:12px;border:1px solid #93c5fd;">
+              <div style="font-weight:600;">2/18 火</div>
+              <div style="margin-top:8px;font-size:20px;font-weight:700;color:var(--accent);">2</div>
+              <div style="font-size:10px;">件</div>
+            </div>
+            <div style="text-align:center;padding:8px;background:#fef3c7;border-radius:6px;font-size:12px;border:1px solid #fcd34d;">
+              <div style="font-weight:600;">2/19 水</div>
+              <div style="margin-top:8px;font-size:20px;font-weight:700;color:var(--yellow);">4</div>
+              <div style="font-size:10px;">件（集中）</div>
+            </div>
+            <div style="text-align:center;padding:8px;background:#dbeafe;border-radius:6px;font-size:12px;border:1px solid #93c5fd;">
+              <div style="font-weight:600;">2/20 木</div>
+              <div style="margin-top:8px;font-size:20px;font-weight:700;color:var(--accent);">3</div>
+              <div style="font-size:10px;">件</div>
+            </div>
+            <div style="text-align:center;padding:8px;background:#dbeafe;border-radius:6px;font-size:12px;border:1px solid #93c5fd;">
+              <div style="font-weight:600;">2/21 金</div>
+              <div style="margin-top:8px;font-size:20px;font-weight:700;color:var(--accent);">2</div>
+              <div style="font-size:10px;">件</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>入荷予定一覧</h3></div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>発注No.</th><th>部品名</th><th>サプライヤー</th><th>数量</th><th>入荷予定日</th><th>入荷先</th><th>ステータス</th><th>操作</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>PO-2026-0298</td>
+                  <td>精密ギア GR-550</td>
+                  <td>三河精工(株)</td>
+                  <td>3,000個</td>
+                  <td>02/17</td>
+                  <td>物流センター</td>
+                  <td><span class="badge-status shipped">輸送中</span></td>
+                  <td><button class="btn btn-outline btn-sm">入荷処理</button></td>
+                </tr>
+                <tr>
+                  <td>PO-2026-0296</td>
+                  <td>アルミ押出材 AE-210</td>
+                  <td>中部アルミ工業(株)</td>
+                  <td>1,000本</td>
+                  <td>02/17</td>
+                  <td>第1工場</td>
+                  <td><span class="badge-status shipped">輸送中</span></td>
+                  <td><button class="btn btn-outline btn-sm">入荷処理</button></td>
+                </tr>
+                <tr>
+                  <td>PO-2026-0295</td>
+                  <td>鋳造部品 CF-320</td>
+                  <td>浜松精機(株)</td>
+                  <td>800個</td>
+                  <td><span style="color:var(--red);font-weight:600;text-decoration:line-through;">02/15</span> → 02/18</td>
+                  <td>第2工場</td>
+                  <td><span class="badge-status urgent">遅延</span></td>
+                  <td><button class="btn btn-danger btn-sm">フォロー</button></td>
+                </tr>
+                <tr>
+                  <td>PO-2026-0299</td>
+                  <td>工業用ゴムシート RS-100</td>
+                  <td>名古屋ゴム工業(株)</td>
+                  <td>200枚</td>
+                  <td>02/19</td>
+                  <td>第1工場</td>
+                  <td><span class="badge-status ordered">製造中</span></td>
+                  <td><button class="btn btn-outline btn-sm">詳細</button></td>
+                </tr>
+                <tr>
+                  <td>PO-2026-0300</td>
+                  <td>超硬ドリル刃 TD-6.5</td>
+                  <td>三河精工(株)</td>
+                  <td>500本</td>
+                  <td>02/19</td>
+                  <td>物流センター</td>
+                  <td><span class="badge-status ordered">製造中</span></td>
+                  <td><button class="btn btn-outline btn-sm">詳細</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE: SUPPLIERS -->
+    <!-- ========================================== -->
+    <div id="page-suppliers" class="page">
+      <div class="filters">
+        <input type="text" class="filter-input" placeholder="🔍 サプライヤー名で検索" style="width:250px;">
+        <select class="filter-select">
+          <option>すべてのランク</option>
+          <option>A+</option>
+          <option>A</option>
+          <option>B+</option>
+          <option>B</option>
+          <option>C</option>
+        </select>
+        <select class="filter-select">
+          <option>すべての連携方式</option>
+          <option>Web-EDI</option>
+          <option>EDI</option>
+          <option>メール</option>
+          <option>FAX</option>
+        </select>
+      </div>
+
+      <div class="supplier-grid">
+        <div class="supplier-card" onclick="showToast('📋 三河精工(株) の詳細画面を開きます')">
+          <div class="sup-name">三河精工(株)</div>
+          <div class="sup-cat">精密部品・ベアリング ｜ Web-EDI ｜ 取引歴 12年</div>
+          <div class="sup-metrics">
+            <div class="sup-metric"><div class="val" style="color:var(--green)">98.5%</div><div class="lbl">納期遵守</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--green)">99.2%</div><div class="lbl">品質</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--green)">A+</div><div class="lbl">総合評価</div></div>
+          </div>
+        </div>
+        <div class="supplier-card">
+          <div class="sup-name">東海メタル(株)</div>
+          <div class="sup-cat">金属素材・加工品 ｜ EDI ｜ 取引歴 15年</div>
+          <div class="sup-metrics">
+            <div class="sup-metric"><div class="val" style="color:var(--green)">97.1%</div><div class="lbl">納期遵守</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--green)">98.5%</div><div class="lbl">品質</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--green)">A+</div><div class="lbl">総合評価</div></div>
+          </div>
+        </div>
+        <div class="supplier-card">
+          <div class="sup-name">中部アルミ工業(株)</div>
+          <div class="sup-cat">アルミ部品・ダイカスト ｜ Web-EDI ｜ 取引歴 8年</div>
+          <div class="sup-metrics">
+            <div class="sup-metric"><div class="val" style="color:var(--green)">95.8%</div><div class="lbl">納期遵守</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--green)">97.3%</div><div class="lbl">品質</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--green)">A</div><div class="lbl">総合評価</div></div>
+          </div>
+        </div>
+        <div class="supplier-card">
+          <div class="sup-name">浜松精機(株)</div>
+          <div class="sup-cat">鋳造部品・銅合金 ｜ Web-EDI ｜ 取引歴 10年</div>
+          <div class="sup-metrics">
+            <div class="sup-metric"><div class="val" style="color:var(--accent)">91.2%</div><div class="lbl">納期遵守</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--green)">96.8%</div><div class="lbl">品質</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--accent)">B+</div><div class="lbl">総合評価</div></div>
+          </div>
+        </div>
+        <div class="supplier-card">
+          <div class="sup-name">名古屋ゴム工業(株)</div>
+          <div class="sup-cat">ゴム・樹脂部品 ｜ メール ｜ 取引歴 6年</div>
+          <div class="sup-metrics">
+            <div class="sup-metric"><div class="val" style="color:var(--yellow)">88.5%</div><div class="lbl">納期遵守</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--green)">95.1%</div><div class="lbl">品質</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--yellow)">B</div><div class="lbl">総合評価</div></div>
+          </div>
+        </div>
+        <div class="supplier-card">
+          <div class="sup-name">中部ネジ工業(株)</div>
+          <div class="sup-cat">ボルト・ナット・締結部品 ｜ Web-EDI ｜ 取引歴 20年</div>
+          <div class="sup-metrics">
+            <div class="sup-metric"><div class="val" style="color:var(--green)">99.0%</div><div class="lbl">納期遵守</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--green)">99.5%</div><div class="lbl">品質</div></div>
+            <div class="sup-metric"><div class="val" style="color:var(--green)">A+</div><div class="lbl">総合評価</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE: INVENTORY -->
+    <!-- ========================================== -->
+    <div id="page-inventory" class="page">
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-label">管理品目数</div>
+          <div class="kpi-value">1,247<span style="font-size:16px;color:var(--gray-400)"> 品目</span></div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">在庫充足品目</div>
+          <div class="kpi-value">1,158<span style="font-size:16px;color:var(--gray-400)"> 品目</span></div>
+          <div class="kpi-sub">92.9%</div>
+        </div>
+        <div class="kpi-card yellow">
+          <div class="kpi-label">要注意（安全在庫付近）</div>
+          <div class="kpi-value">67<span style="font-size:16px;color:var(--gray-400)"> 品目</span></div>
+          <div class="kpi-sub">5.4%</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">安全在庫割れ</div>
+          <div class="kpi-value">22<span style="font-size:16px;color:var(--gray-400)"> 品目</span></div>
+          <div class="kpi-sub">1.8%</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3>拠点別在庫金額</h3></div>
+          <div class="card-body">
+            <div style="margin-bottom:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-size:13px;font-weight:600;">第1工場（豊田）</span>
+                <span style="font-size:13px;font-weight:700;color:var(--navy);">¥18.2億</span>
+              </div>
+              <div class="progress" style="height:12px;"><div class="progress-bar blue" style="width:58%"></div></div>
+            </div>
+            <div style="margin-bottom:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-size:13px;font-weight:600;">第2工場（磐田）</span>
+                <span style="font-size:13px;font-weight:700;color:var(--navy);">¥11.5億</span>
+              </div>
+              <div class="progress" style="height:12px;"><div class="progress-bar green" style="width:37%"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-size:13px;font-weight:600;">物流センター（名古屋）</span>
+                <span style="font-size:13px;font-weight:700;color:var(--navy);">¥1.6億</span>
+              </div>
+              <div class="progress" style="height:12px;"><div class="progress-bar yellow" style="width:5%"></div></div>
+            </div>
+            <div style="margin-top:16px;padding:12px;background:var(--gray-50);border-radius:6px;text-align:center;">
+              <span style="font-size:12px;color:var(--gray-500);">在庫総額</span>
+              <div style="font-size:24px;font-weight:700;color:var(--navy);">¥31.3億</div>
+              <div style="font-size:12px;color:var(--green);font-weight:600;">▼ 30.4% 削減（導入前: ¥45億）</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>安全在庫割れアラート TOP5</h3></div>
+          <div class="card-body">
+            <table>
+              <thead><tr><th>品番</th><th>品名</th><th>現在庫</th><th>安全在庫</th><th>充足率</th></tr></thead>
+              <tbody>
+                <tr><td>BR-4520</td><td>精密ベアリング</td><td style="color:var(--red);font-weight:600;">1,200</td><td>3,000</td><td><span style="color:var(--red);font-weight:600;">40%</span></td></tr>
+                <tr><td>GP-2240</td><td>耐熱ゴムパッキン</td><td style="color:var(--red);font-weight:600;">500</td><td>2,000</td><td><span style="color:var(--red);font-weight:600;">25%</span></td></tr>
+                <tr><td>HS-420</td><td>高張力鋼板</td><td style="color:var(--red);font-weight:600;">80</td><td>200</td><td><span style="color:var(--red);font-weight:600;">40%</span></td></tr>
+                <tr><td>CF-320</td><td>鋳造部品</td><td style="color:var(--yellow);font-weight:600;">450</td><td>500</td><td><span style="color:var(--yellow);font-weight:600;">90%</span></td></tr>
+                <tr><td>SL-150</td><td>シール部品</td><td style="color:var(--yellow);font-weight:600;">1,800</td><td>2,000</td><td><span style="color:var(--yellow);font-weight:600;">90%</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ===== MODAL: Detail ===== -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>発注提案 詳細 — PA-2026-0312</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:16px;padding:12px;background:#eff6ff;border-radius:8px;border:1px solid #bfdbfe;">
+        <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px;">🤖 AI提案理由</div>
+        <div style="font-size:12px;color:var(--gray-600);line-height:1.7;">
+          ・現在庫 <strong>1,200個</strong> が安全在庫 <strong>3,000個</strong> を大幅に下回っています<br>
+          ・3月の自動車メーカーA向け内示が前月比 <strong>+18%</strong> の増加予測です<br>
+          ・サプライヤー（三河精工）のリードタイムは通常 <strong>14日</strong>、現在の納期遵守率は <strong>98.5%</strong><br>
+          ・過去12ヶ月の同品目平均発注数は <strong>4,200個/月</strong>。3月の増産を考慮し <strong>5,000個</strong> を提案<br>
+          ・単価は現行契約価格 <strong>¥490/個</strong> を適用（年間購入量によるボリュームディスカウント済み）
+        </div>
+      </div>
+      <div class="detail-row"><div class="detail-label">提案No.</div><div class="detail-value">PA-2026-0312</div></div>
+      <div class="detail-row"><div class="detail-label">部品名</div><div class="detail-value">精密ベアリング BR-4520</div></div>
+      <div class="detail-row"><div class="detail-label">サプライヤー</div><div class="detail-value">三河精工(株)</div></div>
+      <div class="detail-row"><div class="detail-label">提案数量</div><div class="detail-value">5,000個</div></div>
+      <div class="detail-row"><div class="detail-label">単価</div><div class="detail-value">¥490</div></div>
+      <div class="detail-row"><div class="detail-label">合計金額</div><div class="detail-value" style="font-size:16px;font-weight:700;color:var(--navy);">¥2,450,000</div></div>
+      <div class="detail-row"><div class="detail-label">希望納期</div><div class="detail-value">2026年3月5日</div></div>
+      <div class="detail-row"><div class="detail-label">納入先</div><div class="detail-value">第1工場（豊田）</div></div>
+      <div class="detail-row"><div class="detail-label">現在庫</div><div class="detail-value" style="color:var(--red);">1,200個（安全在庫: 3,000個）</div></div>
+      <div class="detail-row"><div class="detail-label">AI信頼度</div><div class="detail-value" style="color:var(--green);font-weight:700;">98%</div></div>
+      <div class="detail-row"><div class="detail-label">発注方法</div><div class="detail-value">Web-EDI（自動発注可能）</div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" onclick="closeModal()">却下</button>
+      <button class="btn btn-outline" onclick="closeModal()">保留</button>
+      <button class="btn btn-success" onclick="approveOrder('PA-2026-0312');closeModal();">承認して発注</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast">
+  <span class="toast-icon"></span>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+  // Navigation
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const page = item.dataset.page;
+      if (page) navigateTo(page);
+    });
+  });
+
+  function navigateTo(page) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const navItem = document.querySelector(`.nav-item[data-page="${page}"]`);
+    const pageEl = document.getElementById(`page-${page}`);
+    if (navItem) navItem.classList.add('active');
+    if (pageEl) pageEl.classList.add('active');
+    const titles = {
+      dashboard: 'ダッシュボード',
+      proposals: 'AI発注提案',
+      orders: '発注一覧',
+      receiving: '入荷予定',
+      suppliers: 'サプライヤー管理',
+      inventory: '在庫状況'
+    };
+    document.getElementById('page-title').textContent = titles[page] || '';
+  }
+
+  // Toast
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  // Modal
+  function showDetail() {
+    document.getElementById('detail-modal').classList.add('show');
+  }
+  function closeModal() {
+    document.getElementById('detail-modal').classList.remove('show');
+  }
+
+  // Approve single row
+  function approveRow(id) {
+    const status = document.getElementById('status-' + id);
+    const btn = document.getElementById('btn-' + id);
+    if (status) {
+      status.className = 'badge-status approved';
+      status.innerHTML = '<span></span>承認済み';
+      status.querySelector('span').remove();
+      status.textContent = '承認済み';
+      status.className = 'badge-status approved';
+    }
+    if (btn) {
+      btn.textContent = '発注中…';
+      btn.disabled = true;
+      btn.style.opacity = '0.5';
+    }
+    showToast('✅ PA-' + id + ' を承認しました。Web-EDIで自動発注を実行します。');
+    // Update badge count
+    updateBadge();
+  }
+
+  function rejectRow(id) {
+    const status = document.getElementById('status-' + id);
+    if (status) {
+      status.textContent = '却下';
+      status.className = 'badge-status rejected';
+    }
+    showToast('❌ PA-' + id + ' を却下しました。');
+    updateBadge();
+  }
+
+  function updateBadge() {
+    const pending = document.querySelectorAll('.badge-status.pending');
+    const badge = document.querySelector('.nav-item[data-page="proposals"] .badge');
+    if (badge) badge.textContent = pending.length;
+  }
+
+  // Approve order from dashboard
+  function approveOrder(id) {
+    showToast('✅ ' + id + ' を承認しました。Web-EDIで自動発注を実行します。');
+  }
+
+  // Approve all normal priority
+  function approveAll() {
+    const rows = document.querySelectorAll('#proposal-table tr');
+    let count = 0;
+    rows.forEach(row => {
+      const badge = row.querySelector('.badge-status.normal');
+      const status = row.querySelector('[id^="status-"]');
+      if (badge && status && status.classList.contains('pending')) {
+        const id = status.id.replace('status-', '');
+        approveRow(id);
+        count++;
+      }
+    });
+    if (count > 0) {
+      showToast(`✅ 通常優先度の ${count} 件を一括承認しました。`);
+    }
+  }
+
+  // Select all checkboxes
+  function toggleAll(el) {
+    document.querySelectorAll('#proposal-table input[type="checkbox"]').forEach(cb => {
+      cb.checked = el.checked;
+    });
+  }
+</script>
+
+</body>
+</html>
