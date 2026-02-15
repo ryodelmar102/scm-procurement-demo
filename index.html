@@ -212,8 +212,98 @@
   .checkbox-wrap { display: flex; align-items: center; }
   .checkbox-wrap input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
 
+  /* ===== Hamburger ===== */
+  .hamburger { display: none; background: none; border: none; font-size: 24px; cursor: pointer; color: var(--navy); padding: 4px; line-height: 1; }
+  .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); z-index: 99; }
+
   /* ===== Responsive ===== */
-  @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .supplier-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 1200px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .supplier-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 768px) {
+    /* Sidebar: off-canvas */
+    .sidebar { transform: translateX(-100%); transition: transform .3s ease; }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open { display: block; }
+    .main { margin-left: 0; }
+    .hamburger { display: block; }
+
+    /* Header */
+    .header { padding: 12px 16px; gap: 8px; }
+    .header h2 { font-size: 15px; }
+    .header-date { display: none; }
+
+    /* Content */
+    .content { padding: 16px; }
+
+    /* KPI */
+    .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .kpi-card { padding: 14px; }
+    .kpi-value { font-size: 22px; }
+    .kpi-label { font-size: 11px; }
+
+    /* Grid */
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+
+    /* Card */
+    .card-header { padding: 12px 14px; flex-wrap: wrap; gap: 8px; }
+    .card-body { padding: 14px; }
+
+    /* Table */
+    table { font-size: 12px; }
+    th, td { padding: 8px 10px; }
+
+    /* Filters */
+    .filters { gap: 8px; }
+    .filter-input, .filter-select { width: 100% !important; font-size: 14px; padding: 10px 12px; }
+    .filters .btn { width: 100%; justify-content: center; }
+
+    /* Buttons */
+    .btn { padding: 10px 14px; font-size: 13px; }
+    .btn-sm { padding: 8px 12px; }
+    .btn-group { flex-wrap: wrap; }
+
+    /* Donut */
+    .donut-wrap { flex-direction: column; align-items: flex-start; }
+
+    /* Supplier */
+    .supplier-grid { grid-template-columns: 1fr; }
+    .supplier-card .sup-metrics { justify-content: space-around; }
+
+    /* Modal */
+    .modal { width: calc(100vw - 32px); margin: 16px; border-radius: 10px; }
+    .modal-header { padding: 16px; }
+    .modal-header h3 { font-size: 14px; }
+    .modal-body { padding: 16px; }
+    .modal-footer { padding: 12px 16px; flex-wrap: wrap; }
+    .modal-footer .btn { flex: 1; justify-content: center; }
+    .detail-row { flex-direction: column; gap: 2px; }
+    .detail-label { width: auto; font-size: 11px; }
+
+    /* Toast */
+    .toast { left: 16px; right: 16px; bottom: 16px; font-size: 13px; padding: 12px 16px; }
+
+    /* Calendar grid */
+    .calendar-week { grid-template-columns: repeat(7, 1fr) !important; gap: 4px !important; }
+    .calendar-week > div { padding: 6px 2px !important; font-size: 10px !important; }
+    .calendar-week > div div:nth-child(2) { font-size: 16px !important; }
+
+    /* Bar chart */
+    .bar-chart { height: 120px; }
+
+    /* Timeline */
+    .timeline-item .tl-text { font-size: 12px; }
+
+    /* AI banner */
+    .ai-banner-text { font-size: 11px !important; }
+  }
+
+  @media (max-width: 360px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi-value { font-size: 20px; }
+  }
 </style>
 </head>
 <body>
@@ -257,9 +347,13 @@
   </div>
 </nav>
 
+<!-- ===== SIDEBAR OVERLAY (mobile) ===== -->
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
 <!-- ===== MAIN ===== -->
 <div class="main">
   <div class="header">
+    <button class="hamburger" id="hamburger" onclick="openSidebar()">☰</button>
     <h2 id="page-title">ダッシュボード</h2>
     <div class="header-actions">
       <div class="header-date">2026年2月15日（土）</div>
@@ -745,7 +839,7 @@
           <h3>入荷予定カレンダー（2/15〜2/21）</h3>
         </div>
         <div class="card-body">
-          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;">
+          <div class="calendar-week" style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;">
             <div style="text-align:center;padding:8px;background:var(--navy);color:#fff;border-radius:6px;font-size:12px;">
               <div style="font-weight:600;">2/15 土</div>
               <div style="margin-top:8px;font-size:20px;font-weight:700;">0</div>
@@ -1056,11 +1150,24 @@
 </div>
 
 <script>
+  // Sidebar (mobile)
+  function openSidebar() {
+    document.querySelector('.sidebar').classList.add('open');
+    document.getElementById('sidebar-overlay').classList.add('open');
+  }
+  function closeSidebar() {
+    document.querySelector('.sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('open');
+  }
+
   // Navigation
   document.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', () => {
       const page = item.dataset.page;
-      if (page) navigateTo(page);
+      if (page) {
+        navigateTo(page);
+        closeSidebar();
+      }
     });
   });
 
